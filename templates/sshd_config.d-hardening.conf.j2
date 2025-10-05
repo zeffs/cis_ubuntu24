@@ -1,0 +1,42 @@
+# CIS SSH Hardening Configuration
+# Managed by Ansible
+
+# --- Network settings ---
+Port {{ cis_ssh_port }}                      # обычно 22
+Protocol 2                                   # CIS требует только SSHv2
+
+# --- Authentication controls ---
+PermitRootLogin {{ cis_ssh_permit_root_login }}       # должно быть "no"
+PasswordAuthentication {{ cis_ssh_password_authentication }}  # должно быть "yes"
+PermitEmptyPasswords no                                # CIS 5.1.19 — запрещает пустые пароли
+PermitUserEnvironment no                               # CIS 5.1.21 — запрещает передачу ENV переменных
+HostbasedAuthentication no                             # CIS 5.1.10 — запрет доверенной аутентификации
+IgnoreRhosts yes                                       # CIS 5.1.11 — запрет использования .rhosts
+GSSAPIAuthentication no                                # CIS 5.1.9 — отключить GSSAPI
+UsePAM {{ cis_ssh_use_pam }}                           # должно быть "yes"
+
+# --- Session / connection security ---
+LoginGraceTime 60                                     # CIS 5.1.13
+ClientAliveInterval {{ cis_ssh_client_alive_interval }}  # обычно 15
+ClientAliveCountMax {{ cis_ssh_client_alive_count_max }}  # обычно 3
+MaxAuthTries {{ cis_ssh_max_auth_tries }}                # максимум 4
+MaxSessions 10                                        # CIS 5.1.17
+MaxStartups 10:30:60                                  # CIS 5.1.18
+AllowTcpForwarding {{ cis_ssh_allow_tcp_forwarding }}  # должно быть "no"
+X11Forwarding {{ cis_ssh_x11_forwarding }}             # должно быть "no"
+DisableForwarding yes                                 # CIS 5.1.8 — общее отключение форвардинга
+
+# --- Logging & monitoring ---
+LogLevel VERBOSE                                     # CIS 5.1.14 — для логирования ключей и входов
+
+# --- Banner & legal notice ---
+Banner {{ cis_ssh_banner }}                          # CIS 5.1.5, обычно /etc/issue.net
+
+# --- Access control lists ---
+{% if cis_ssh_allow_users | length > 0 %}
+AllowUsers {{ cis_ssh_allow_users | join(' ') }}
+{% endif %}
+
+{% if cis_ssh_allow_groups | length > 0 %}
+AllowGroups {{ cis_ssh_allow_groups | join(' ') }}
+{% endif %}

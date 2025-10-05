@@ -1,0 +1,6 @@
+- name: Remove unused/unwanted packages if present
+  apt:
+    name: "{{ cis_disable_pkgs }}"
+    state: absent
+  register: removed_unwanted
+  failed_when: false

@@ -1,0 +1,47 @@
+#!/usr/sbin/nft -f
+
+flush ruleset
+
+table inet filter {
+  chain input {
+    type filter hook input priority 0;
+    policy drop;
+
+    # Разрешаем установленные соединения
+    ct state established,related accept
+
+    # Разрешаем loopback
+    iif "lo" accept
+
+    # Разрешаем ICMP (ping)
+    ip protocol icmp accept
+
+    # --- SSH ---
+    {% if cis_allow_ssh_from|length == 0 -%}
+    tcp dport {{ cis_ssh_port }} accept
+    {%- else -%}
+    {% for net in cis_allow_ssh_from %}
+    ip saddr {{ net }} tcp dport {{ cis_ssh_port }} accept
+    {% endfor %}
+    {%- endif %}
+
+    # --- HTTP / HTTPS ---
+    tcp dport { 80, 443 } accept
+
+    # --- Zabbix agent ---
+    ip saddr 0.0.0.0/0 tcp dport 10050 accept
+
+    # Логируем дропы (rate-limit)
+    limit rate 5/second log prefix "nftables denied: " group 0
+  }
+
+  chain forward {
+    type filter hook forward priority 0;
+    policy drop;
+  }
+
+  chain output {
+    type filter hook output priority 0;
+    policy accept;
+  }
+}

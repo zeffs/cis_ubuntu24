@@ -1,0 +1,23 @@
+- name: Create modprobe drop-in for disabled modules
+  copy:
+    dest: /etc/modprobe.d/cis-disabled.conf
+    owner: root
+    group: root
+    mode: '0644'
+    content: |
+      {% for m in cis_disable_kernel_modules %}
+      install {{ m }} /bin/true
+      blacklist {{ m }}
+      {% endfor %}
+  register: modprobe_dropin
+
+- name: Prevent currently loaded unwanted modules (unload if safe)
+  shell: |
+    set -e
+    for m in {{ cis_disable_kernel_modules | join(' ') }}; do
+      if lsmod | awk '{print $1}' | grep -qx "$m"; then
+        modprobe -r "$m" || true
+      fi
+    done
+  args: { executable: /bin/bash }
+  changed_when: false

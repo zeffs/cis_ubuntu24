@@ -1,0 +1,16 @@
+- import_tasks: 00_kernel_modules.yml
+- import_tasks: 01_fs_mounts.yml
+- import_tasks: 02_apparmor.yml
+- import_tasks: 03_sysctl.yml
+- import_tasks: 04_banners.yml
+- import_tasks: 05_services.yml
+- import_tasks: 06_timesync.yml
+- import_tasks: 07_cron.yml
+- import_tasks: 08_firewall.yml
+- import_tasks: 09_sshd.yml
+- import_tasks: 10_sudo_pam.yml
+- import_tasks: 11_passwords.yml
+- import_tasks: 12_journal_rsyslog.yml
+- import_tasks: 13_auditd.yml
+- import_tasks: 14_aide.yml
+- import_tasks: 15_permissions.yml

@@ -1,0 +1,4 @@
+# CIS remote syslog forwarding
+{% for host in cis_remote_rsyslog %}
+*.* @@{{ host }}:{{ cis_rsyslog_port }}
+{% endfor %}

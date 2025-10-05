@@ -1,0 +1,50 @@
+- name: Ensure AIDE configuration hardened (Ubuntu 24.04 compatible)
+  block:
+    - name: Ensure aide.conf path exists
+      file:
+        path: /etc/aide
+        state: directory
+        mode: '0755'
+
+    - name: Ensure aide.conf exists (fallback if package did not create it)
+      copy:
+        dest: /etc/aide/aide.conf
+        content: |
+          # Basic AIDE configuration (auto-created by CIS role)
+          database=file:/var/lib/aide/aide.db.gz
+          database_out=file:/var/lib/aide/aide.db.new.gz
+          gzip_dbout=yes
+          verbose=5
+          report_url=stdout
+        mode: '0644'
+        owner: root
+        group: root
+      when: not (ansible_facts.files is defined and '/etc/aide/aide.conf' in ansible_facts.files)
+
+    - name: Harden AIDE configuration
+      lineinfile:
+        path: /etc/aide/aide.conf
+        regexp: '^#?gzip_dbout'
+        line: 'gzip_dbout=yes'
+        create: true
+        mode: '0644'
+        owner: root
+        group: root
+
+- name: Ensure aidecheck cron (fallback if no systemd)
+  cron:
+    name: "Daily AIDE check"
+    user: root
+    job: "/usr/bin/aide.wrapper --check"
+  when: ansible_service_mgr != "systemd"
+
+- name: Schedule weekly AIDE db update (manual choice)
+  copy:
+    dest: /etc/cron.weekly/aideupdate
+    mode: '0750'
+    owner: root
+    group: root
+    content: |
+      #!/bin/bash
+      /usr/bin/aide.wrapper --update
+      cp /var/lib/aide/aide.db.new.gz /var/lib/aide/aide.db.gz

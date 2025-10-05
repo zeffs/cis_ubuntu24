@@ -1,0 +1,312 @@
+cis_disable_kernel_modules:
+  - cramfs
+  - freevxfs
+  - hfs
+  - hfsplus
+  - jffs2
+  - overlay
+  - squashfs
+  - udf
+  - usb-storage
+  - dccp
+  - tipc
+  - rds
+  - sctp
+
+cis_mounts:
+  - path: /tmp
+    opts: [nodev, nosuid, noexec]
+  - path: /dev/shm
+    opts: [nodev, nosuid, noexec]
+  - path: /home
+    opts: [nodev, nosuid]
+  - path: /var
+    opts: [nodev, nosuid]
+  - path: /var/tmp
+    opts: [nodev, nosuid, noexec]
+  - path: /var/log
+    opts: [nodev, nosuid, noexec]
+  - path: /var/log/audit
+    opts: [nodev, nosuid, noexec]
+
+# === CIS Login Warning Banners ===
+
+cis_banner_text_motd: |
+  ***********************************************************************
+  *  NOTICE TO USERS                                                   *
+  *  This system is for authorized users only. All activity is logged  *
+  *  and monitored. Unauthorized use is prohibited and may result in   *
+  *  disciplinary action or criminal prosecution.                      *
+  ***********************************************************************
+
+cis_banner_text_issue: |
+  ***********************************************************************
+  *  WARNING! Authorized access only.                                  *
+  *  Disconnect immediately if you are not an authorized user.         *
+  *  All actions are monitored and recorded.                           *
+  ***********************************************************************
+
+cis_banner_text_issue_net: |
+  ***********************************************************************
+  *  UNAUTHORIZED ACCESS TO THIS SYSTEM IS PROHIBITED.                 *
+  *  This system is monitored and logged.                              *
+  *  By continuing, you consent to monitoring.                         *
+  ***********************************************************************
+
+# === Compatibility fallback for roles using cis_banner_text ===
+cis_banner_text: |
+  ***********************************************************************
+  *  NOTICE TO USERS                                                   *
+  *  This system is for authorized users only. All activity is logged  *
+  *  and monitored. Unauthorized use is prohibited and may result in   *
+  *  disciplinary action or criminal prosecution.                      *
+  ***********************************************************************
+
+cis_banner_text_remote: |
+  ***********************************************************************
+  *  UNAUTHORIZED ACCESS TO THIS SYSTEM IS PROHIBITED.                 *
+  *  This system is monitored and logged.                              *
+  *  By continuing, you consent to monitoring.                         *
+  ***********************************************************************
+
+# === CIS: Remove Unused / Unwanted Packages ===
+
+cis_disable_pkgs:
+  # Network and legacy daemons
+  - autofs
+  - avahi-daemon
+  - isc-dhcp-server
+  - bind9
+  - dnsmasq
+  - vsftpd
+  - slapd
+  - dovecot-imapd
+  - dovecot-pop3d
+  - nfs-kernel-server
+  - ypserv
+  - cups
+  - rpcbind
+  - rsync
+  - samba
+  - snmpd
+  - tftpd-hpa
+  - squid
+  - apache2
+  - nginx
+  - xinetd
+  - xserver-common
+
+  # Unnecessary client packages
+  - nis
+  - rsh-client
+  - talk
+  - telnet
+  - inetutils-telnet
+  - ldap-utils
+  - ftp
+  - tnftp
+  - bluez  # Bluetooth stack
+
+  # Other potentially unneeded services
+  - gdm3     # GNOME Display Manager
+  - prelink  # Old binary prelinking tool
+  - apport   # Automatic error reporting
+
+cis_timesync: "chrony"      # "timesyncd" или "chrony"
+cis_ntp_servers:
+  - time.google.com
+  - ntp.ubuntu.com
+
+cis_set_grub_password: false   # пароли в GRUB делаем только по явному включению
+
+cis_sshd_ciphers:
+  - chacha20-poly1305@openssh.com
+  - aes256-gcm@openssh.com
+  - aes128-gcm@openssh.com
+cis_sshd_macs:
+  - hmac-sha2-512-etm@openssh.com
+  - hmac-sha2-256-etm@openssh.com
+cis_sshd_kex:
+  - curve25519-sha256
+  - curve25519-sha256@libssh.org
+  - diffie-hellman-group16-sha512
+
+cis_pw_minlen: 12
+cis_pw_minclass: 3
+cis_pw_maxseq: 3
+cis_pw_maxrepeat: 3
+cis_pw_dictcheck: 1
+
+#cis_pass_max_days: 365
+#cis_pass_min_days: 1
+#cis_pass_warn_days: 7
+
+cis_audit_log_size: "256M"
+cis_audit_space_left: 25
+cis_audit_action_mail_acct: "root"
+
+# Здесь можно задать пакеты, которые ставятся везде
+common_packages:
+  - curl
+  - htop
+  - chrony
+
+
+# === CIS: Firewall Configuration ===
+
+# Use nftables (recommended) or fallback to ufw/iptables
+cis_use_nftables: true
+
+# If nftables is not used — enable one of these instead:
+cis_use_ufw: false
+cis_use_iptables: false
+
+# Default nftables ruleset (basic safe template)
+cis_nftables_rules: |
+  table inet filter {
+      chain input {
+          type filter hook input priority 0;
+          policy drop;
+
+          # Allow loopback
+          iif lo accept
+
+          # Allow established/related
+          ct state established,related accept
+
+          # Allow SSH
+          tcp dport 22 accept
+
+          # Allow ICMP (ping)
+          ip protocol icmp accept
+          ip6 nexthdr icmpv6 accept
+      }
+
+      chain forward {
+          type filter hook forward priority 0;
+          policy drop;
+      }
+
+      chain output {
+          type filter hook output priority 0;
+          policy accept;
+      }
+  }
+
+# === CIS: Firewall - Allowed Sources ===
+
+# List of networks or hosts allowed to connect via SSH (port 22)
+# Use CIDR notation; you can list multiple subnets
+cis_allow_ssh_from:
+  - 0.0.0.0/0
+cis_ssh_port: 22
+
+# Базовые правила nftables (сгенерируются из шаблона)
+cis_nftables_base_chains:
+  - name: input
+    policy: drop
+  - name: forward
+    policy: drop
+  - name: output
+    policy: accept
+
+# === CIS: SSH Hardening ===
+
+# Разрешённые пользователи (опционально)
+cis_ssh_allow_users: [zeffs]
+# Разрешённые группы (опционально)
+cis_ssh_allow_groups: []
+# Разрешено ли логиниться root'у (CIS требует "no")
+cis_ssh_permit_root_login: "no"
+# Разрешены ли пароли (CIS требует "no" — только ключи)
+cis_ssh_password_authentication: "no"
+# Разрешена ли пересылка X11 (CIS требует "no")
+cis_ssh_x11_forwarding: "no"
+# Разрешена ли TCP forwarding (CIS требует "no")
+cis_ssh_allow_tcp_forwarding: "no"
+# Интервал keepalive для клиентов
+cis_ssh_client_alive_interval: 300
+# Количество keepalive-пакетов до разрыва
+cis_ssh_client_alive_count_max: 2
+# Максимальное число аутентификаций
+cis_ssh_max_auth_tries: 3
+# Включить PAM
+cis_ssh_use_pam: "yes"
+# Баннер (уже совпадает с /etc/issue.net)
+cis_ssh_banner: "/etc/issue.net"
+
+# === CIS: Sudo Hardening ===
+
+# Включать ли строгую аутентификацию (запрещает NOPASSWD)
+cis_sudo_enforce_auth: false  # true = безопаснее, но может мешать автоматизации
+# Таймаут кэша sudo в минутах (0 = всегда спрашивать пароль)
+cis_sudo_timeout: 5
+# Путь к sudo log-файлу
+cis_sudo_logfile: "/var/log/sudo.log"
+
+# === CIS: PAM and Password Policy ===
+
+# --- faillock configuration ---
+cis_faillock_conf_path: "/etc/security/faillock.conf"
+cis_faillock_deny: 5            # число неудачных попыток до блокировки
+cis_faillock_unlock_time: 900   # время разблокировки (сек) = 15 минут
+cis_faillock_root: true         # блокировать root тоже (CIS требует yes)
+
+# --- pwquality configuration ---
+cis_pwquality_conf_path: "/etc/security/pwquality.conf"
+cis_pwquality_minlen: 14
+cis_pwquality_minclass: 3       # кол-во классов символов: цифры/прописные/строчные/спецсимволы
+cis_pwquality_maxrepeat: 3
+cis_pwquality_maxsequence: 3
+cis_pwquality_dictcheck: 1
+cis_pwquality_retry: 3
+
+# --- login.defs configuration ---
+cis_pass_max_days: 90
+cis_pass_min_days: 7
+cis_pass_warn_age: 7
+cis_pass_inactive: 30
+
+# === CIS Logging & Auditing ===
+
+# journald settings
+cis_journald_storage: "persistent"         # хранить логи на диске, а не в RAM
+cis_journald_compress: "yes"               # сжимать старые записи
+cis_journald_forward_to_syslog: "yes"      # пересылка в rsyslog
+cis_journald_max_retention: "7d"           # хранить логи 7 дней (пример)
+cis_journald_max_size: "100M"              # ограничение размера журнала
+
+# remote rsyslog
+cis_remote_rsyslog: []                     # пример: ['10.10.10.5', '10.10.10.6']
+cis_rsyslog_protocol: "tcp"                # или "udp"
+cis_rsyslog_port: "514"
+
+# === CIS Auditd Settings ===
+
+cis_auditd_max_log_file: 50                 # MB
+cis_auditd_max_log_file_action: "rotate" # rotate / keep_logs / ignore
+cis_auditd_space_left: 75
+cis_auditd_space_left_action: "email"
+cis_auditd_admin_space_left: 50
+cis_auditd_admin_space_left_action: "syslog"
+cis_auditd_disk_full_action: "suspend"
+cis_auditd_disk_error_action: "suspend"
+cis_auditd_num_logs: 5
+cis_audit_backlog_limit: 8192               # recommended by CIS for modern kernels
+
+# Включать ли аудит файловой системы и sudo
+cis_audit_watch_files:
+  - /etc/passwd
+  - /etc/group
+  - /etc/shadow
+  - /etc/sudoers
+
+# Отслеживать изменения системных команд
+cis_audit_binaries:
+  - /usr/bin/passwd
+  - /usr/bin/sudo
+  - /usr/bin/chown
+  - /usr/bin/chmod
+  - /usr/bin/setfacl
+
+cis_audit_enable: true

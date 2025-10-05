@@ -1,0 +1,32 @@
+- name: Ensure OpenSSH server present
+  apt: { name: openssh-server, state: present, update_cache: true }
+
+- name: Set permissions on sshd_config
+  file:
+    path: /etc/ssh/sshd_config
+    mode: '0600'
+    owner: root
+    group: root
+
+- name: Ensure host keys perms
+  file:
+    path: "{{ item }}"
+    mode: "{{ '0600' if '.pub' not in item else '0644' }}"
+    owner: root
+    group: root
+    state: file
+  loop:
+    - /etc/ssh/ssh_host_rsa_key
+    - /etc/ssh/ssh_host_rsa_key.pub
+    - /etc/ssh/ssh_host_ecdsa_key
+    - /etc/ssh/ssh_host_ecdsa_key.pub
+    - /etc/ssh/ssh_host_ed25519_key
+    - /etc/ssh/ssh_host_ed25519_key.pub
+  failed_when: false
+
+- name: Deploy sshd hardening include
+  template:
+    src: sshd_config.d-hardening.conf.j2
+    dest: /etc/ssh/sshd_config.d/50-hardening.conf
+    mode: '0644'
+  notify: restart ssh

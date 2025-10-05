@@ -1,0 +1,22 @@
+- name: Disable apport (auto error reporting)
+  apt:
+    name: apport
+    state: absent
+
+- name: Set /etc/motd
+  template:
+    src: motd.j2
+    dest: /etc/motd
+    mode: '0644'
+
+- name: Set /etc/issue
+  template:
+    src: issue.j2
+    dest: /etc/issue
+    mode: '0644'
+
+- name: Set /etc/issue.net
+  template:
+    src: issue.net.j2
+    dest: /etc/issue.net
+    mode: '0644'

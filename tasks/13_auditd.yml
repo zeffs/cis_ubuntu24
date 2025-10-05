@@ -1,0 +1,68 @@
+- name: Ensure auditd installed
+  apt: { name: auditd, state: present, update_cache: true }
+
+- name: auditd.conf
+  template:
+    src: auditd.conf.j2
+    dest: /etc/audit/auditd.conf
+    mode: '0640'
+    owner: root
+    group: root
+  notify: restart auditd
+
+- name: Ensure audit rules file exists and has immutable flag
+  copy:
+    dest: /etc/audit/rules.d/99-cis.rules
+    mode: '0640'
+    owner: root
+    group: root
+    content: |
+      # CIS audit rules baseline
+      -e 2
+
+- name: Enable audit at boot with sufficient backlog
+  lineinfile:
+    path: /etc/default/grub
+    regexp: '^GRUB_CMDLINE_LINUX='
+    line: 'GRUB_CMDLINE_LINUX="audit=1 audit_backlog_limit={{ cis_audit_backlog_limit }} apparmor=1 security=apparmor"'
+  register: grub_audit
+
+- name: update-grub (audit)
+  command: update-grub
+  when: grub_audit.changed
+
+- name: Enable and start auditd manually (Ubuntu 24.04 compatible)
+  block:
+    - name: Ensure auditd package installed
+      apt:
+        name: auditd
+        state: present
+        update_cache: true
+
+    - name: Ensure audit rules are loaded
+      command: augenrules --load
+      register: augenrules_result
+      changed_when: "'No change' not in augenrules_result.stdout"
+      failed_when: false
+
+    - name: Start auditd service manually if not running
+      shell: |
+        if ! pgrep -x auditd >/dev/null 2>&1; then
+          auditd
+        fi
+      args:
+        executable: /bin/bash
+      changed_when: false
+
+    - name: Enable auditd persistence at boot (via rc.local)
+      lineinfile:
+        path: /etc/rc.local
+        insertafter: EOF
+        line: 'auditd || true'
+        create: true
+        mode: '0755'
+      when: not ansible_check_mode
+      
+- name: Check running vs disk rules
+  command: augenrules --check
+  changed_when: false

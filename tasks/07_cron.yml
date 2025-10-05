@@ -1,0 +1,25 @@
+- name: Ensure cron enabled
+  systemd:
+    name: cron.service
+    state: started
+    enabled: true
+
+- name: Fix cron perms
+  file: { path: "{{ item.path }}", mode: "{{ item.mode }}", state: directory }
+  loop:
+    - { path: /etc/cron.hourly,  mode: '0700' }
+    - { path: /etc/cron.daily,   mode: '0700' }
+    - { path: /etc/cron.weekly,  mode: '0700' }
+    - { path: /etc/cron.monthly, mode: '0700' }
+    - { path: /etc/cron.d,       mode: '0700' }
+
+- name: Restrict crontab and at to allow-lists
+  copy:
+    dest: "{{ item }}"
+    content: ""
+    mode: '0640'
+    owner: root
+    group: root
+  loop:
+    - /etc/cron.allow
+    - /etc/at.allow

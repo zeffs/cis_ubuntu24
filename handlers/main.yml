@@ -1,0 +1,43 @@
+- name: reload sysctl
+  command: sysctl --system
+
+- name: restart ssh
+  service:
+    name: ssh
+    state: restarted
+
+- name: restart nftables
+  service:
+    name: nftables
+    state: restarted
+  listen: "restart nftables"
+
+- name: restart rsyslog
+  service:
+    name: rsyslog
+    state: restarted
+
+- name: restart systemd-journald
+  service:
+    name: systemd-journald
+    state: restarted
+
+- name: restart auditd (systemd)
+  systemd:
+    name: auditd
+    state: restarted
+  ignore_errors: true
+  listen: restart auditd
+
+- name: restart auditd (fallback manual)
+  shell: |
+    if pgrep -x auditd >/dev/null 2>&1; then
+      pkill -HUP auditd
+    else
+      auditd
+    fi
+  args:
+    executable: /bin/bash
+  changed_when: false
+  ignore_errors: true
+  listen: restart auditd

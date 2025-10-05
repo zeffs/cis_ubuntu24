@@ -1,0 +1,7 @@
+# CIS journald.conf
+[Journal]
+Storage={{ cis_journald_storage }}
+Compress={{ cis_journald_compress }}
+ForwardToSyslog={{ cis_journald_forward_to_syslog }}
+SystemMaxUse={{ cis_journald_max_size }}
+MaxRetentionSec={{ cis_journald_max_retention }}

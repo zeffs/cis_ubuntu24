@@ -1,0 +1,56 @@
+# roles/cis_ubuntu24/tasks/01_fs_mounts.yml
+# Исправлено: без block, совместимо с --check и --diff
+
+- name: Check existing mount points
+  shell: "findmnt -n {{ item.path }}"
+  register: check_mount
+  failed_when: false
+  changed_when: false
+  loop: "{{ cis_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Read current fstab line for each existing mount
+  command: awk '$2=="{{ item.path }}" {print $0}' /etc/fstab
+  register: current_fstab
+  changed_when: false
+  failed_when: false
+  when: >
+    (check_mount.results | selectattr('item.path', 'equalto', item.path) | first | default({'rc': 1})).rc == 0
+  loop: "{{ cis_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Update fstab entry to include CIS options
+  when:
+    - current_fstab.results is defined
+    - current_fstab.results[loop.index0].stdout is defined
+    - current_fstab.results[loop.index0].stdout | length > 0
+  lineinfile:
+    path: /etc/fstab
+    regexp: "^[^#]\\S+\\s+{{ item.path | regex_escape }}\\s+\\S+\\s+\\S+"
+    line: "{{ current_fstab.results[loop.index0].stdout | cis_update_fstab_opts(item.opts) }}"
+  vars:
+    cis_update_fstab_opts: |
+      {% filter from_yaml %}
+      {% macro merge(line, new_opts) -%}
+      {%- if line|length == 0 -%}
+      {%- else -%}
+      {% set parts = line.split() %}
+      {{ parts[0] }} {{ parts[1] }} {{ parts[2] }} {{ (parts[3].split(',') | union(new_opts) | unique) | join(',') }} {{ parts[4]|default('0') }} {{ parts[5]|default('0') }}
+      {%- endif -%}
+      {%- endmacro -%}
+      {% endfilter %}
+  loop: "{{ cis_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Remount filesystem with new options
+  command: "mount -o remount {{ item.path }}"
+  changed_when: false
+  failed_when: false
+  when: >
+    (check_mount.results | selectattr('item.path', 'equalto', item.path) | first | default({'rc': 1})).rc == 0
+  loop: "{{ cis_mounts }}"
+  loop_control:
+    label: "{{ item.path }}"

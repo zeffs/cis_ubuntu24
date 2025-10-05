@@ -1,0 +1,37 @@
+- name: Ensure nftables installed / or UFW alternative
+  when: cis_use_nftables
+  apt: { name: nftables, state: present, update_cache: true }
+
+- name: Disable ufw when using nftables
+  when: cis_use_nftables
+  systemd: { name: ufw.service, state: stopped, enabled: false }
+  failed_when: false
+
+- name: Render nftables base rules
+  when: cis_use_nftables
+  template:
+    src: nftables.conf.j2
+    dest: /etc/nftables.conf
+    mode: '0644'
+  notify: restart nftables
+
+- name: Enable nftables
+  when: cis_use_nftables
+  systemd: { name: nftables, state: started, enabled: true }
+
+- name: Ensure ufw path (if chosen)
+  when: not cis_use_nftables
+  block:
+    - apt: { name: ufw, state: present, update_cache: true }
+    - command: ufw --force reset
+      changed_when: true
+    - command: ufw default deny incoming
+      changed_when: true
+    - command: ufw default allow outgoing
+      changed_when: true
+    - name: Allow SSH
+      command: ufw allow {{ cis_ssh_port }}/tcp
+      changed_when: true
+    - name: Enable UFW
+      command: ufw --force enable
+      changed_when: true

@@ -1,0 +1,18 @@
+# CIS auditd.conf
+log_file = /var/log/audit/audit.log
+
+max_log_file = {{ cis_auditd_max_log_file | default(20) }}
+num_logs = {{ cis_auditd_num_logs | default(5) }}
+max_log_file_action = {{ cis_auditd_max_log_file_action | default("ROTATE") }}
+
+# Space management (обязательно!)
+space_left = {{ cis_auditd_space_left | default(75) }}
+admin_space_left = {{ cis_auditd_admin_space_left | default(50) }}
+space_left_action = {{ cis_auditd_space_left_action | default("SYSLOG") }}
+admin_space_left_action = {{ cis_auditd_admin_space_left_action | default("SUSPEND") }}
+
+# Mail action (disabled — no MTA)
+# action_mail_acct = {{ cis_auditd_action_mail_acct | default("root") }}
+
+disk_full_action = {{ cis_auditd_disk_full_action | default("SUSPEND") }}
+disk_error_action = {{ cis_auditd_disk_error_action | default("SUSPEND") }}

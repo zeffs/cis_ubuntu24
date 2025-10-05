@@ -1,0 +1,22 @@
+- name: Ensure AppArmor packages present
+  apt:
+    name:
+      - apparmor
+      - apparmor-utils
+    state: present
+    update_cache: true
+
+- name: Ensure AppArmor enabled in GRUB (no reboot)
+  lineinfile:
+    path: /etc/default/grub
+    regexp: '^GRUB_CMDLINE_LINUX='
+    line: 'GRUB_CMDLINE_LINUX="apparmor=1 security=apparmor"'
+  register: grub_apparmor
+
+- name: Update grub if changed
+  command: update-grub
+  when: grub_apparmor.changed
+
+- name: Enforce all profiles (non-fatal)
+  shell: "aa-enforce /etc/apparmor.d/* || true"
+  changed_when: false

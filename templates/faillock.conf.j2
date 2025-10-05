@@ -1,0 +1,7 @@
+# CIS faillock.conf (Login attempt policy)
+deny = {{ cis_faillock_deny }}
+unlock_time = {{ cis_faillock_unlock_time }}
+{{ 'even_deny_root' if cis_faillock_root else '' }}
+fail_interval = 900
+audit
+silent

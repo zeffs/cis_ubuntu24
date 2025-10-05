@@ -1,0 +1,28 @@
+- name: Setup timesyncd
+  when: cis_timesync == "timesyncd"
+  block:
+    - name: Ensure package present
+      apt: { name: systemd-timesyncd, state: present, update_cache: true }
+    - name: Configure timesyncd
+      template:
+        src: timesyncd.conf.j2
+        dest: /etc/systemd/timesyncd.conf
+        mode: '0644'
+    - name: Enable+start timesyncd
+      systemd:
+        name: systemd-timesyncd.service
+        state: started
+        enabled: true
+
+- name: Setup chrony
+  when: cis_timesync == "chrony"
+  block:
+    - name: Ensure chrony
+      apt: { name: chrony, state: present, update_cache: true }
+    - name: Configure chrony
+      template:
+        src: chrony.conf.j2
+        dest: /etc/chrony/chrony.conf
+        mode: '0644'
+    - name: Enable+start chrony
+      systemd: { name: chrony.service, state: started, enabled: true }

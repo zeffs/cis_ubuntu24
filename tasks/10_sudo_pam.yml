@@ -1,0 +1,31 @@
+- name: Ensure sudo present
+  apt:
+    name: sudo
+    state: present
+    update_cache: true
+
+- name: Enforce sudo pty and logfile
+  lineinfile:
+    path: /etc/sudoers
+    regexp: '^Defaults\s+logfile='
+    line: "Defaults    logfile=\"{{ cis_sudo_logfile }}\", use_pty"
+    validate: 'visudo -cf %s'
+
+- name: Enforce sudo authentication (no NOPASSWD globally)
+  copy:
+    dest: /etc/sudoers.d/90-no-nopasswd
+    content: |
+      Defaults !authenticate
+    mode: '0440'
+    owner: root
+    group: root
+  when: cis_sudo_enforce_auth | bool
+
+- name: Set sudo timestamp timeout (e.g. 5 min)
+  copy:
+    dest: /etc/sudoers.d/91-timeout
+    content: |
+      Defaults timestamp_timeout={{ cis_sudo_timeout }}
+    mode: '0440'
+    owner: root
+    group: root

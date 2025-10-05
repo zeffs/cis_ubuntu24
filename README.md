@@ -1,0 +1,1 @@
+ An attempt to create a playbook to harden vanilla Ubuntu 24.04 for compliance with CIS Wazuh requirements.

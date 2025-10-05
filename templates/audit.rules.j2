@@ -1,0 +1,71 @@
+## ========== CIS AUDIT RULES BASELINE ==========
+## Архитектуры (x86_64)
+-D
+-b 8192
+-f 1
+
+# 4.1.3.6 – Mounts
+-a always,exit -F arch=b64 -S mount -S umount -S umount2 -k mounts
+
+# 4.1.3.7 – Unauthorized sudoers changes
+-w /etc/sudoers -p wa -k scope
+-w /etc/sudoers.d/ -p wa -k scope
+
+# 4.1.3.8 – Time changes
+-a always,exit -F arch=b64 -S adjtimex,settimeofday,clock_settime -k time-change
+-w /etc/localtime -p wa -k time-change
+
+# 4.1.3.9 – Network environment (hostname/domain)
+-a always,exit -F arch=b64 -S sethostname,setdomainname -k network
+-w /etc/hosts -p wa -k network
+-w /etc/issue -p wa -k banners
+-w /etc/issue.net -p wa -k banners
+-w /etc/motd -p wa -k banners
+
+# 4.1.3.10 – User/group/account management
+-w /etc/group -p wa -k identity
+-w /etc/passwd -p wa -k identity
+-w /etc/gshadow -p wa -k identity
+-w /etc/shadow -p wa -k identity
+-w /etc/security/opasswd -p wa -k identity
+
+# 4.1.3.11 – MAC (AppArmor)
+-w /etc/apparmor/ -p wa -k MAC-policy
+-w /etc/apparmor.d/ -p wa -k MAC-policy
+
+# 4.1.3.12 – Login/logout and session initiation
+-w /var/run/utmp -p wa -k session
+-w /var/log/wtmp -p wa -k session
+-w /var/log/btmp -p wa -k session
+
+# 4.1.3.13 – Discretionary Access Control changes
+-w /etc/security/ -p wa -k perm_mod
+-w /usr/bin/chown -p x -k perm_mod
+-w /usr/bin/chmod -p x -k perm_mod
+-w /usr/bin/setfacl -p x -k perm_mod
+-w /usr/bin/chgrp -p x -k perm_mod
+
+# 4.1.3.14 – Kernel module load/unload
+-a always,exit -F arch=b64 -S init_module -S delete_module -k modules
+-w /sbin/insmod -p x -k modules
+-w /sbin/rmmod -p x -k modules
+-w /sbin/modprobe -p x -k modules
+
+# 4.1.3.15 – Audit configuration
+-w /etc/audit/ -p wa -k auditconfig
+-w /etc/libaudit.conf -p wa -k auditconfig
+-w /etc/audisp/ -p wa -k auditconfig
+-w /sbin/auditctl -p x -k auditconfig
+
+# 4.1.3.16 – System startup and shutdown
+-w /var/log/lastlog -p wa -k logins
+-w /var/run/faillock/ -p wa -k logins
+
+# 4.1.3.17 – File access by privileged commands
+-w /usr/bin/passwd -p x -k privileged
+-w /usr/bin/sudo -p x -k privileged
+-w /usr/bin/su -p x -k privileged
+-w /usr/bin/newgrp -p x -k privileged
+
+# 4.1.3.18 – Immutable rules
+-e 2
